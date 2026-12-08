@@ -88,9 +88,20 @@ export function drawPitchMarkings(ctx) {
     ctx.arc(spotX, centerY, 76, side < 0 ? -0.93 : Math.PI - 0.93, side < 0 ? 0.93 : Math.PI + 0.93);
     ctx.stroke();
     for (const cy of [top, bottom]) {
+      const start = side < 0 ? (cy === top ? 0 : -Math.PI / 2) : (cy === top ? Math.PI / 2 : Math.PI);
       ctx.beginPath();
-      ctx.arc(gx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(gx, cy, 24, start, start + Math.PI / 2);
       ctx.stroke();
+      // Corner flag.
+      ctx.strokeStyle = "#ffd84d"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gx, cy); ctx.lineTo(gx, cy + (cy === top ? -22 : 22)); ctx.stroke();
+      ctx.fillStyle = "#e63b4e";
+      ctx.beginPath();
+      ctx.moveTo(gx, cy + (cy === top ? -22 : 22));
+      ctx.lineTo(gx - side * 14, cy + (cy === top ? -16 : 16));
+      ctx.lineTo(gx, cy + (cy === top ? -10 : 10));
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.94)"; ctx.lineWidth = 4;
     }
   }
 }
@@ -128,6 +139,7 @@ export function drawPlayerKit(ctx, player, state) {
   const dive = player.diveTimer > 0;
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.16, 1.16);
   if (dive) ctx.rotate(player.diveDir * 0.85);
   // Shadow stays on the grass.
   ctx.fillStyle = "rgba(0,0,0,0.30)";

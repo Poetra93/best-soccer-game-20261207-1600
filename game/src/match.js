@@ -41,6 +41,7 @@ export function givePossession(state, player) {
   ball.vx = 0; ball.vy = 0; ball.z = 0; ball.vz = 0; ball.speed = 0;
   ball.x = player.x + Math.cos(player.facing) * 24;
   ball.y = player.y + Math.sin(player.facing) * 24;
+  player.decideTimer = 0.75;
   if (player.team === 0 && !player.isKeeper) state.controlledId = player.id;
 }
 export function setBanner(state, title, sub, seconds = 1.6) {
@@ -199,7 +200,7 @@ function updateLooseBall(state, dt) {
     if (keeperShouldDive(state, keeper)) startKeeperDive(state, keeper);
   }
   for (const p of state.players) {
-    const reach = p.isKeeper ? 34 : 25;
+    const reach = p.isKeeper ? (p.diveTimer > 0 ? 48 : 40) : 25;
     if (distance(p, ball) < reach && ball.z < 52) {
       if (ball.speed > 500) {
         if (p.isKeeper) {
@@ -359,7 +360,7 @@ export function updateMatch(state, input, dt) {
   const carrier = ball.owner;
   if (carrier && carrier.team === 1 && !carrier.isKeeper) {
     const decision = aiCarrierDecision(state, carrier, dt);
-    if (decision.action === "shoot") shootBall(state, carrier, 0.55 + Math.random() * 0.35);
+    if (decision.action === "shoot") shootBall(state, carrier, 0.42 + Math.random() * 0.3);
     else if (decision.action === "pass" && decision.target) passBall(state, carrier, decision.target, Math.random() < 0.3);
   }
   // Dribbling: the ball rides just ahead of its owner, closer at speed.

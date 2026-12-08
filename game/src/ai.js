@@ -18,8 +18,10 @@ export function updateGoalkeeper(state, keeper, dt) {
   let speed = 265;
   if (keeper.diveTimer > 0) {
     keeper.diveTimer -= dt;
-    keeper.y += keeper.diveDir * 330 * dt;
-    keeper.speedNow = 330;
+    const targetY = keeper.diveTargetY ?? keeper.y;
+    const step = Math.sign(targetY - keeper.y) * Math.min(Math.abs(targetY - keeper.y), 450 * dt);
+    keeper.y += step;
+    keeper.speedNow = 450;
     keepPlayerOnPitch(keeper, true);
     return;
   }
@@ -27,7 +29,7 @@ export function updateGoalkeeper(state, keeper, dt) {
     target = { x: ball.x, y: ball.y }; speed = 300;
   } else {
     const depth = clamp(34 + Math.abs(ball.x - goal.x) * 0.055, 34, 92);
-    const trackY = clamp(PITCH.centerY + (ball.y - PITCH.centerY) * 0.62,
+    const trackY = clamp(PITCH.centerY + (ball.y - PITCH.centerY) * 0.8,
       PITCH.centerY - GOAL.halfMouth - 16, PITCH.centerY + GOAL.halfMouth + 16);
     target = { x: goal.x + dir * depth, y: trackY };
     speed = 285;
@@ -47,8 +49,11 @@ export function keeperShouldDive(state, keeper) {
   return headingToGoal && nearGoal && inLane && keeper.diveTimer <= 0;
 }
 export function startKeeperDive(state, keeper) {
-  const predictedY = state.ball.y + state.ball.vy * 0.16;
+  const ball = state.ball;
+  const timeToKeeper = Math.abs(ball.vx) > 1 ? Math.abs((keeper.x - ball.x) / ball.vx) : 0.2;
+  const predictedY = ball.y + ball.vy * Math.min(0.45, timeToKeeper);
   keeper.diveDir = predictedY >= keeper.y ? 1 : -1;
+  keeper.diveTargetY = clamp(predictedY, PITCH.centerY - GOAL.halfMouth - 10, PITCH.centerY + GOAL.halfMouth + 10);
   keeper.diveTimer = 0.42;
   state.events.push({ type: "dive", player: keeper });
 }
@@ -89,7 +94,7 @@ export function updateAiTeam(state, team, dt, controlledId) {
     } else if (p === presser) {
       const lead = { x: carrier.x + Math.cos(carrier.facing) * 20, y: carrier.y + Math.sin(carrier.facing) * 20 };
       target = lead; speed *= 1.08 * (team === 1 ? diff.press : 1);
-      if (team === 1 && distance(p, carrier) < MATCH.tackleRange && p.tackleTimer <= 0) {
+      if (distance(p, carrier) < MATCH.tackleRange && p.tackleTimer <= 0 && Math.random() < dt * (team === 1 ? 2.4 : 1.2)) {
         state.pendingAiTackle = p;
       }
     } else if (p === container) {
@@ -111,7 +116,7 @@ export function aiCarrierDecision(state, carrier, dt) {
   const nearestFoe = nearestPlayer(state.players, carrier, (p) => p.team !== carrier.team && !p.isKeeper);
   const pressure = nearestFoe ? distance(nearestFoe, carrier) : 999;
   carrier.decideTimer = (carrier.decideTimer || 0) - dt;
-  if (distGoal < 330 && Math.abs(carrier.y - PITCH.centerY) < 210) return { action: "shoot" };
+  if (distGoal < 268 && Math.abs(carrier.y - PITCH.centerY) < 190 && carrier.decideTimer <= 0.25) return { action: "shoot" };
   if (carrier.decideTimer <= 0) {
     carrier.decideTimer = 0.55 + Math.random() * 0.5;
     if (pressure < 92 && Math.random() < 0.78) return { action: "pass", target: chooseAiPass(state, carrier) };
